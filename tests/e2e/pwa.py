@@ -234,17 +234,21 @@ def update_suite(browser, url, release):
         context.set_offline(True)
         updater.reload()
         expect(updater.get_by_role("button", name="Đã lên công ty", exact=True)).to_be_visible()
-        context.set_offline(False)
-        release["version"] = 3
         updater.evaluate("""async () => {
           const registration = await navigator.serviceWorker.getRegistration();
-          const failed = new Promise(resolve => registration.addEventListener('updatefound', () => {
+          window.failedFixtureUpdate = false;
+          registration.addEventListener('updatefound', () => {
             const worker = registration.installing;
-            worker.addEventListener('statechange', () => { if (worker.state === 'redundant') resolve(true); });
-          }, {once:true}));
-          await registration.update();
-          return failed;
+            if (!worker) return;
+            const check = () => { if (worker.state === 'redundant') window.failedFixtureUpdate = true; };
+            worker.addEventListener('statechange', check);
+            check();
+          }, {once:true});
         }""")
+        release["version"] = 3
+        context.set_offline(False)
+        updater.evaluate("async () => (await navigator.serviceWorker.getRegistration()).update()")
+        updater.wait_for_function("window.failedFixtureUpdate", timeout=15_000)
         assert updater.evaluate("async () => !(await caches.keys()).some(key => key.endsWith('fixture-v3'))")
         assert updater.evaluate("async () => !(await navigator.serviceWorker.getRegistration()).waiting")
         context.set_offline(True)

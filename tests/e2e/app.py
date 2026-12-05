@@ -24,7 +24,6 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.clock.install(time=datetime(2026, 11, 9, 2, 0, tzinfo=timezone.utc))
             page.goto(BASE_URL)
-            page.wait_for_load_state("networkidle")
             expect(page.get_by_role("button", name="Đã lên công ty", exact=True)).to_be_visible()
             page.clock.pause_at(datetime(2026, 11, 9, 2, 1, tzinfo=timezone.utc))
             page.get_by_role("button", name="Đã lên công ty", exact=True).click()
@@ -34,7 +33,6 @@ def main():
             page.get_by_role("button", name="Tạm dừng", exact=True).click()
             expect(page.get_by_role("button", name="Tiếp tục làm việc", exact=True)).to_be_visible()
             page.reload()
-            page.wait_for_load_state("networkidle")
             # Cached PWA navigation can finish before Firebase's scheduled auth hydration.
             page.clock.run_for(1000)
             expect(page.locator(".timer-digits")).to_have_text("08:00:00")
@@ -146,7 +144,6 @@ def main():
             other = context.new_page()
             other.clock.install(time=datetime(2026, 11, 9, 13, 0, tzinfo=timezone.utc))
             other.goto(BASE_URL)
-            other.wait_for_load_state("networkidle")
             other.clock.pause_at(datetime(2026, 11, 9, 13, 1, tzinfo=timezone.utc))
             other.get_by_role("button", name="Cài đặt", exact=True).click()
             other.get_by_role("button", name="Quy tắc giờ làm", exact=True).click()
