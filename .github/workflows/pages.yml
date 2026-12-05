@@ -28,10 +28,6 @@ jobs:
       - run: npm run test:db
       - name: Build guest fixture for browser tests
         run: npm run build
-        env:
-          NEXT_PUBLIC_BASE_PATH: /WorkingTimeTracking
-          NEXT_PUBLIC_PUSH_WORKER_URL: ${{ vars.NEXT_PUBLIC_PUSH_WORKER_URL }}
-          NEXT_PUBLIC_PUSH_VAPID_KEY: ${{ vars.NEXT_PUBLIC_PUSH_VAPID_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -40,7 +36,6 @@ jobs:
       - run: npm run test:e2e
         timeout-minutes: 12
         env:
-          NEXT_PUBLIC_BASE_PATH: /WorkingTimeTracking
           PYTHONUNBUFFERED: "1"
       - name: Build GitHub Pages release
         run: npm run build

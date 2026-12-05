@@ -1,7 +1,7 @@
 import json
 import os
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright, expect
 
 BASE_URL = os.environ.get("APP_URL", "http://127.0.0.1:3000")
@@ -15,34 +15,29 @@ def expand(page, title):
         trigger.click()
 
 def main():
-    with sync_playwright() as p:
-        for engine in ["chromium", "webkit"]:
+    for engine in ["chromium", "webkit"]:
+        with sync_playwright() as p:
             browser = getattr(p, engine).launch(headless=True)
             context = browser.new_context(viewport={"width": 390, "height": 844}, locale="vi-VN", timezone_id="Asia/Ho_Chi_Minh", accept_downloads=True)
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.clock.install(time=datetime(2026, 11, 9, 2, 0, tzinfo=timezone.utc))
+            check_in = datetime(2026, 11, 9, 2, 1, tzinfo=timezone.utc)
+            page.clock.set_fixed_time(check_in)
             page.goto(BASE_URL)
-            page.clock.run_for(1000)
             expect(page.get_by_role("button", name="Đã lên công ty", exact=True)).to_be_visible()
-            page.clock.pause_at(datetime(2026, 11, 9, 2, 1, tzinfo=timezone.utc))
-            # Keyboard activation does not wait on a paused animation frame in WebKit.
-            page.get_by_role("button", name="Đã lên công ty", exact=True).press("Enter")
+            page.get_by_role("button", name="Đã lên công ty", exact=True).click()
             expect(page.get_by_text("Đang làm việc", exact=True)).to_be_visible()
-            page.clock.fast_forward(9 * 3600 * 1000)
+            page.clock.set_fixed_time(check_in + timedelta(hours=9))
             expect(page.locator(".timer-digits")).to_have_text("08:00:00")
-            page.get_by_role("button", name="Tạm dừng", exact=True).press("Enter")
+            page.get_by_role("button", name="Tạm dừng", exact=True).click()
             expect(page.get_by_role("button", name="Tiếp tục làm việc", exact=True)).to_be_visible()
             page.reload()
-            # Cached PWA navigation can finish before Firebase's scheduled auth hydration.
-            page.clock.run_for(1000)
             expect(page.locator(".timer-digits")).to_have_text("08:00:00")
-            page.get_by_role("button", name="Tiếp tục làm việc", exact=True).press("Enter")
-            page.clock.fast_forward(3600 * 1000)
-            page.get_by_role("button", name="Đã rời công ty", exact=True).press("Enter")
+            page.get_by_role("button", name="Tiếp tục làm việc", exact=True).click()
+            page.clock.set_fixed_time(check_in + timedelta(hours=10))
+            page.get_by_role("button", name="Đã rời công ty", exact=True).click()
             expect(page.locator(".timer-digits")).to_have_text("09:00:00")
-            page.clock.resume()
             page.get_by_role("button", name="Chỉnh sửa ngày / bổ sung giờ").click()
             page.get_by_role("button", name="Work from home", exact=True).click()
             expect(page.get_by_label("Giờ vào", exact=True)).to_have_count(0)
@@ -67,7 +62,7 @@ def main():
             expand(page, "Request WFH hôm nay")
             page.get_by_role("button", name="Đã được duyệt", exact=True).click()
             expect(page.get_by_text("Đã duyệt", exact=True)).to_be_visible()
-            page.clock.fast_forward(6000)
+            expect(page.locator("[data-sonner-toast]")).to_have_count(0, timeout=8000)
             page.get_by_role("heading", name="Hôm nay", exact=True).click()
             for width in [320, 360, 390, 430, 1280]:
                 page.set_viewport_size({"width": width, "height": 900})
@@ -87,7 +82,7 @@ def main():
             page.screenshot(path=str(OUT / f"{engine}-history.png"), full_page=True)
             page.get_by_role("button", name="Báo cáo", exact=True).click()
             expect(page.locator(".report-number")).to_have_text("16:00:00")
-            page.clock.fast_forward(6000)
+            expect(page.locator("[data-sonner-toast]")).to_have_count(0, timeout=8000)
             page.screenshot(path=str(OUT / f"{engine}-reports.png"), full_page=True)
             page.get_by_role("button", name="Cài đặt", exact=True).click()
             page.get_by_role("button", name="Quy tắc giờ làm", exact=True).click()
@@ -144,7 +139,7 @@ def main():
             page.get_by_role("button", name="Chỉnh sửa ngày / bổ sung giờ").click()
             page.get_by_label("Ghi chú").fill("Giữ bản nháp khi tab khác lưu")
             other = context.new_page()
-            other.clock.install(time=datetime(2026, 11, 9, 13, 0, tzinfo=timezone.utc))
+            other.clock.set_fixed_time(datetime(2026, 11, 9, 13, 0, tzinfo=timezone.utc))
             other.goto(BASE_URL)
             other.get_by_role("button", name="Cài đặt", exact=True).click()
             other.get_by_role("button", name="Quy tắc giờ làm", exact=True).click()
