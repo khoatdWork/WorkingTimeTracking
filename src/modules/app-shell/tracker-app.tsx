@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { firebaseConfigured } from "@/lib/firebase/client";
 import {
   Clock3,
@@ -33,10 +33,13 @@ import { BackupHistory } from "@/modules/tracking/backup-history";
 import { DayEditor } from "@/modules/tracking/day-editor";
 import { AccountPanel } from "@/modules/auth/account-panel";
 import { usePwa } from "@/modules/pwa/use-pwa";
+import { useCheckoutPush } from "@/modules/pwa/use-checkout-push";
 import { PwaPanel } from "@/modules/pwa/pwa-panel";
 import {
+  activeSession,
   dateKey,
   emptyState,
+  needsOfficeCheckoutReminder,
   validateState,
   type TrackerState,
 } from "@/modules/tracking/core/domain";
@@ -52,6 +55,10 @@ type Destination = { screen: Screen; section: SettingsSection | null } | { date:
 export function TrackerApp() {
   const pwa = usePwa();
   const { state, user, account, loading, busy, error, syncError, syncing, pending, conflict, cloudVersion, save, logout, resolveConflict, retrySync, reload } = useTracker();
+  const active = useMemo(() => state ? activeSession(state) : null, [state]);
+  const pushVersion = state && !loading && !error && !pending && !conflict && user?.uid === account?.uid
+    ? cloudVersion : null;
+  const checkoutPush = useCheckoutPush(user, pushVersion, active?.day.mode === "office" ? active.session.start : null, pwa.ready);
   const [now, setNow] = useState<number | null>(null),
     [screen, setScreen] = useState<Screen>("today");
   const [editor, setEditor] = useState<string | null>(null),
@@ -73,7 +80,11 @@ export function TrackerApp() {
     const tick = () => setNow(Date.now());
     tick();
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
   const today = now ? dateKey(now) : "";
   async function run(
@@ -138,6 +149,18 @@ export function TrackerApp() {
           </span>
         </a>
       </header>
+      <div role="status">
+        {!loading && !error && now !== null && needsOfficeCheckoutReminder(active, now) && (
+          <div className="connection-notice flex flex-wrap items-center gap-2">
+            <span>Đã 8 tiếng kể từ khi bắt đầu ca ở công ty. Nếu đã về, hãy ghi lại giờ rời công ty.</span>
+            {!editor && screen !== "today" && (
+              <Button variant="outline" disabled={busy} onClick={() => navigate("today")}>
+                Về Hôm nay
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
       {firebaseConfigured && !user && !loading && <div className="connection-notice" role={account ? "alert" : "status"}>
         <span>{account ? "Cần đăng nhập lại Google. Sổ tài khoản vẫn được giữ trên thiết bị, chưa chuyển sang sổ khách."
           : "Chưa đăng nhập Google. Đang dùng sổ riêng trên thiết bị."}</span>
@@ -279,7 +302,8 @@ export function TrackerApp() {
                       </>}
                     </div>}
                   </>} />}
-                  {settingsSection === "app" && <PwaPanel pwa={pwa} busy={busy} />}
+                  {settingsSection === "app" && <PwaPanel pwa={pwa} busy={busy} checkoutPush={checkoutPush}
+                    canConfigurePush={!!user && pushVersion !== null && pwa.online} signedIn={!!user} />}
                   {settingsSection === "backup" && <><section className="panel form-stack">
                     <div className="section-heading">
                       <h2>Bản sao lưu</h2>

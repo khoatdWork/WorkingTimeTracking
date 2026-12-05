@@ -20,6 +20,7 @@ import {
   dateKey,
   newDay,
   validateState,
+  type Session,
   type WorkDay,
   type TrackerState,
 } from "./core/domain";
@@ -48,12 +49,15 @@ export function DayEditor({
   const [day, setDay] = useState<WorkDay>(() =>
     structuredClone(existing ?? newDay(date)),
   );
-  const [sessions, setSessions] = useState(() =>
+  const [sessions, setSessions] = useState<{ start: string; end: string; original?: Session }[]>(() =>
     (existing?.sessions ?? []).map((s) => ({
       start: localValue(s.start),
       end: s.end === null ? "" : localValue(s.end),
+      original: s,
     })),
   );
+  const legacyWfh = day.mode === "wfh" && day.wfhHours === undefined &&
+    existing?.mode === "wfh" && !!existing.sessions.length;
   const [error, setError] = useState(""),
     [confirm, setConfirm] = useState<"delete" | "leave" | "replace" | null>(null),
     [dirty, setDirty] = useState(false);
@@ -75,13 +79,13 @@ export function DayEditor({
         ...day,
         sessions: [],
       };
-      if (day.kind === "work" && day.mode === "office")
+      if (day.kind === "work" && (day.mode === "office" || legacyWfh))
         result.sessions = sessions.map((s) => ({
-          start: toTimestamp(s.start),
-          end: s.end ? toTimestamp(s.end) : null,
+          start: s.original && s.start === localValue(s.original.start) ? s.original.start : toTimestamp(s.start),
+          end: !s.end ? null : s.original?.end != null && s.end === localValue(s.original.end)
+            ? s.original.end
+            : toTimestamp(s.end),
         }));
-      if (day.kind === "work" && day.mode === "wfh" && day.wfhHours === undefined && existing?.mode === "wfh")
-        result.sessions = existing.sessions;
       if (result.mode !== "wfh" || result.kind !== "work") delete result.wfhHours;
       if (result.kind === "work" && result.mode === "wfh" && result.wfhHours === undefined &&
           !result.sessions.length && date <= dateKey())
@@ -230,7 +234,7 @@ export function DayEditor({
                 </div>
               </fieldset>
             )}
-            {day.mode === "office" && <fieldset className="session-fields">
+            {(day.mode === "office" || legacyWfh) && <fieldset className="session-fields">
               <legend>Các ca làm việc</legend>
               <p className="help">
                 Đã tự trừ {state.settings.lunchMinutes} phút nghỉ/ngày. Tạm dừng
@@ -286,7 +290,7 @@ export function DayEditor({
                   />
                 </div>
               ))}
-              <Button
+              {day.mode === "office" && <Button
                 type="button"
                 variant="outline"
                 disabled={sessions.length >= 24}
@@ -309,7 +313,7 @@ export function DayEditor({
               >
                 <Plus />
                 Thêm ca làm việc
-              </Button>
+              </Button>}
             </fieldset>}
           </>
         ) : (

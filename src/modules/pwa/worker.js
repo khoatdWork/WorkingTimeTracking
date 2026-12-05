@@ -30,6 +30,25 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "ACTIVATE_UPDATE") event.waitUntil(self.skipWaiting());
 });
 
+self.addEventListener("push", (event) => {
+  event.waitUntil(self.registration.showNotification("Đủ giờ · Nhắc giờ về", {
+    body: "Đã 8 tiếng kể từ khi bắt đầu ca ở công ty. Nếu đã về, hãy ghi lại giờ rời công ty.",
+    icon: `${ROOT}icons/icon-192.png`,
+    tag: "office-checkout",
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const home = new URL(ROOT, self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find((client) => client.url === home);
+    if (existing) await existing.focus();
+    else await self.clients.openWindow(home);
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;

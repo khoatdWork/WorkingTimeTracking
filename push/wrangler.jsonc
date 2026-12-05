@@ -1,0 +1,16 @@
+{
+  "name": "du-gio-office-reminders",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": {
+    "bindings": [{ "name": "REMINDERS", "class_name": "OfficeReminders" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OfficeReminders"] }],
+  "vars": {
+    "APP_ORIGIN": "https://khoatdwork.github.io",
+    "FIREBASE_PROJECT_ID": "workingtimetracking-f974c",
+    "VAPID_SUBJECT": "https://khoatdwork.github.io/WorkingTimeTracking/"
+  }
+}

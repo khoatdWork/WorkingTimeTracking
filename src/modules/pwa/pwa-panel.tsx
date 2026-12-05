@@ -7,8 +7,15 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { usePwa } from "./use-pwa";
+import type { useCheckoutPush } from "./use-checkout-push";
 
-export function PwaPanel({ pwa, busy }: { pwa: ReturnType<typeof usePwa>; busy: boolean }) {
+export function PwaPanel({ pwa, busy, checkoutPush, canConfigurePush, signedIn }: {
+  pwa: ReturnType<typeof usePwa>;
+  busy: boolean;
+  checkoutPush: ReturnType<typeof useCheckoutPush>;
+  canConfigurePush: boolean;
+  signedIn: boolean;
+}) {
   const [confirm, setConfirm] = useState(false);
   return (
     <section className="panel form-stack" aria-labelledby="pwa-title">
@@ -36,6 +43,22 @@ export function PwaPanel({ pwa, busy }: { pwa: ReturnType<typeof usePwa>; busy: 
         App tự đồng bộ Firebase khi có mạng và đã đăng nhập Google, kể cả sau khi mở lại app.
         Lần đầu hãy mở app có mạng và chờ giao diện sẵn sàng. Xuất JSON định kỳ để có bản sao lưu.
       </p>
+      {checkoutPush.configured && (
+        <div className="form-stack">
+          <h3>Nhắc giờ rời công ty</h3>
+          <p className="help">Nhận thông báo sau 8 tiếng nếu ca văn phòng còn mở. Lịch nhắc cập nhật khi sổ đồng bộ. Mỗi tài khoản dùng một thiết bị nhận nhắc.</p>
+          {!signedIn ? <p className="help">Đăng nhập Google để bật nhắc giờ về.</p>
+            : !checkoutPush.supported ? <p className="help">Trên iPhone/iPad, mở Đủ giờ từ Màn hình chính để bật thông báo.</p>
+            : <>
+              <Button variant="outline" disabled={!canConfigurePush || busy || checkoutPush.busy} onClick={checkoutPush.toggle}>
+                {checkoutPush.busy ? "Đang cập nhật…" : checkoutPush.enabled ? "Tắt nhắc trên thiết bị này" : "Bật nhắc trên thiết bị này"}
+              </Button>
+              {!canConfigurePush && <p className="help">Kết nối mạng và đồng bộ sổ để đổi cài đặt nhắc giờ về.</p>}
+            </>}
+          {checkoutPush.error && <p className="form-error" role="alert">{checkoutPush.error}</p>}
+          {checkoutPush.syncError && <p className="form-error" role="status">Lịch nhắc chưa cập nhật được. App sẽ thử lại khi có mạng.</p>}
+        </div>
+      )}
       {pwa.waiting && (
         <>
           <p className="help" role="status">Có phiên bản mới. Lưu các thay đổi trước khi cập nhật.</p>

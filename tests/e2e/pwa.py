@@ -27,13 +27,28 @@ def offline_suite(browser, engine, url=BASE_URL, release=None):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    registrations = []
+    if engine == "chromium":
+        context.grant_permissions(["notifications"], origin=urlparse(url)._replace(path="").geturl())
+        cdp = context.new_cdp_session(page)
+        cdp.on("ServiceWorker.workerRegistrationUpdated", lambda event: registrations.extend(event["registrations"]))
+        cdp.send("ServiceWorker.enable")
     page.goto(url)
     page.wait_for_load_state("networkidle")
     controlled(page)
     assert page.evaluate("async () => (await navigator.serviceWorker.getRegistration()).scope") == url
     if engine == "chromium":
-        installability = context.new_cdp_session(page).send("Page.getInstallabilityErrors")
+        installability = cdp.send("Page.getInstallabilityErrors")
         assert not installability["installabilityErrors"], installability
+        if release is not None:
+            registration = next(r for r in registrations if r["scopeURL"] == url and not r["isDeleted"])
+            cdp.send("ServiceWorker.deliverPushMessage", {
+                "origin": urlparse(url)._replace(path="").geturl(),
+                "registrationId": registration["registrationId"],
+                "data": "",
+            })
+            page.wait_for_function("""async () => (await (await navigator.serviceWorker.ready).getNotifications())
+                .some(notification => notification.tag === 'office-checkout' && notification.body.includes('8 tiếng'))""")
     manifest_link = page.locator('link[rel="manifest"]').get_attribute("href")
     assert manifest_link == root + "manifest.webmanifest", manifest_link
     manifest = page.evaluate("async (url) => (await fetch(url)).json()", manifest_link)

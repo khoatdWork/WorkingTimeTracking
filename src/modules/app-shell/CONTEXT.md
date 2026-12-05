@@ -1,5 +1,9 @@
 # CONTEXT — App shell
 
+P15: Shell chỉ chuyển phiên bản sổ đã đồng bộ của đúng tài khoản cho useCheckoutPush. Công tắc thuộc Cài đặt → Cài ứng dụng, tách khỏi thao tác lưu giờ. Việc cập nhật lịch nhắc thất bại không làm lỗi chấm công.
+
+P14: Shell hiển thị lời nhắc giờ rời công ty từ trạng thái sổ và đồng hồ hiện có. Kiểm tra ngay khi mở hoặc đưa app trở lại màn hình. Ở các tab khác, nút Về Hôm nay đi qua guard nháp. Lời nhắc là thông báo trong app, xem docs/phases/P14.
+
 P12 source20/11: ngoại lệ P9 sau sự cố dữ liệu—banner guest/mất phiên/first pull/sync error/conflict có hành động mở account, trạng thái bình thường vẫn trong account. Panel account xuất hai bản và chọn local/cloud qua AlertDialog bound owner/version/remote reference; resolve rechecks server và bảo toàn bản trước. BackupHistory nhóm tải local/10cloud revisions. Import/reset bound owner/version lúc mở, kiểm lại trước save, lỗi giữ dialog bằng Button chờ kết quả thay Radix Action tự đóng. Giữ giờ/routes/màu/font/nav. Lint/typecheck/build/unit/emulator/full Playwright PASS local+CI. Release4e94360/Actions44717065768 đã deploy20/11, Rules publish21:27ICT; hosted guest app/settings/regression Chromium+WebKit và PWA checks PASS. Authenticated hosted Firebase/iPhone P12 NOT RUN. docs/phases/P12.
 
 Release P10,11/11/2026:51dd10f deploy Pages SUCCESS11:07:23ICT, Actions42956539128 verify-build5m15s/deploy12s. CI lint/typecheck/build44unit/2Rules/full E2E và hosted app/Today/WFH/holidays/leave/settings Chromium+WebKit PASS. Chromium HTTPS offline PWA/WebKit manifest-worker smoke PASS; live cache du-gio-pwa-%2FWorkingTimeTracking%2F-486b77e47d3fad89 khớp CI. Firebase tài khoản thật/thiết bị vật lý NOT RUN. docs/phases/P10; các ghi chép local bên dưới là lịch sử.

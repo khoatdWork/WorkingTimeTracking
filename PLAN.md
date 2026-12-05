@@ -1,5 +1,17 @@
 # Kế hoạch và nghiệm thu
 
+## P15 — Nhắc giờ về khi đã đóng ứng dụng
+
+Web Push qua Cloudflare Workers Free. Cron kiểm tra lịch mỗi phút, SQLite Durable Object giữ lịch theo tài khoản. Trang GitHub Pages giữ lời nhắc trong app và đăng ký thiết bị tại Cài đặt → Cài ứng dụng. Kiểm thử lịch, huỷ, chống ghi đè phiên bản cũ, gửi lỗi có thể thử lại, hiển thị thông báo và mở app. Xem docs/phases/P15.
+
+## P14 — Nhắc giờ rời công ty
+
+Hiện lời nhắc trong app khi ca văn phòng còn mở sau 8 tiếng tính từ giờ bắt đầu ca. Nghiệm thu ngưỡng 8 tiếng, mở lại app, điều hướng từ lời nhắc và ẩn khi ca kết thúc. Xem docs/phases/P14.
+
+## P13 — Khôi phục ca quên chấm giờ về
+
+Màn Hôm nay mở trực tiếp ngày có ca chưa kết thúc từ hôm trước. Ca mở quá 24 giờ tạm loại khỏi tổng giờ đến khi người dùng lưu giờ về thực tế. Nghiệm thu luồng vào ca → quá hạn → tải lại → bổ sung giờ về → vào ca mới. Xem docs/phases/P13.
+
 ## P12 — Chặn nhầm sổ và bảo toàn lịch sử dữ liệu
 
 Theo yêu cầu20/11 sau P11, người dùng xác nhận nhập JSON đã đúng và yêu cầu sửa lâu dài. Source đã giữ uid khi mất Auth, persistent login, merge có baseline/dừng conflict/missing/regression, checkpoint local, immutable cloud history+rules chặn client cũ, export/resolve/history UI, guard owner/version khi nhập/xóa.65unit/4Rules+SDK emulator, lint/typecheck/build và full Playwright Chromium/WebKit PASS local+CI. Release4e94360 đã deploy Pages17:55:13ICT20/11/2026, Actions44717065768 SUCCESS; Rules P12 publish21:27ICT. Hosted guest regression hai engines/Chromium HTTPS offline PWA/WebKit worker smoke PASS, cache caab7680aded1cb0 khớp CI artifact. Authenticated hosted Firebase P12/physical iPhone NOT RUN. Báo cáo docs/phases/P12, không coi P11 Console read-only hoặc user-confirmed JSON restore là P12 live verification.

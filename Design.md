@@ -1,5 +1,9 @@
 # Đủ giờ — thiết kế
 
+P15 bổ sung phần Nhắc giờ rời công ty trong Cài đặt → Cài ứng dụng. Dùng chữ hướng dẫn, Button hiện có và trạng thái lỗi của form. Quyền hệ thống chỉ được hỏi sau khi người dùng bấm bật.
+
+P14 dùng khung cảnh báo màu hổ phách sẵn có dưới tiêu đề ứng dụng, với thông báo đọc qua vùng trạng thái. Nút Về Hôm nay xuất hiện ở các tab khác và dùng cơ chế giữ nháp hiện có. Khi đang sửa ngày, lời nhắc chỉ hiện nội dung để người dùng tiếp tục chỉnh sửa.
+
 Theo cấu trúc và ngôn ngữ thiết kế QuanLyTaiSan: mobile 320–430px, max-width 480px trên desktop, Be Vietnam Pro, shadcn Radix Nova. Không tạo sidebar desktop.
 
 Tokens: nền #F4F7FB, surface #FFFFFF, chữ #152B46, phụ #53657B, primary #2257C7, border #D8E1EC. Success #087F6D, warning #965100, destructive #B42318. Body 14–16px, số giờ tabular, CTA >=44px. Radius controls 10px, vùng clock 24px, danh sách không shadow từng hàng.

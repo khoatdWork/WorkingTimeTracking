@@ -113,6 +113,17 @@ export function activeSession(
   }
   return null;
 }
+export function isOverdueSession(session: Session, now: number): boolean {
+  return session.end === null && now - session.start > DAY;
+}
+
+export function needsOfficeCheckoutReminder(
+  active: ReturnType<typeof activeSession>,
+  now: number,
+): boolean {
+  return active?.day.mode === "office" && now - active.session.start >= 8 * 60 * 60 * 1000;
+}
+
 // Lunch is deducted once per calendar day. Pauses are additional breaks, not lunch.
 export function grossSeconds(
   state: TrackerState,
@@ -124,6 +135,7 @@ export function grossSeconds(
   let milliseconds = 0;
   for (const day of Object.values(state.days))
     for (const s of day.sessions) {
+      if (isOverdueSession(s, now)) continue;
       milliseconds += Math.max(
         0,
         Math.min(s.end ?? now, now, end) - Math.max(s.start, start),
@@ -353,8 +365,11 @@ export function stopWork(state: TrackerState, now: number): TrackerState {
   const next = structuredClone(state),
     active = activeSession(next);
   if (!active) throw new Error("Chưa có ca làm việc đang chạy.");
-  if (now <= active.session.start)
+  const end = Math.floor(now / 1000) * 1000;
+  if (isOverdueSession(active.session, now))
+    throw new Error("Ca đã quá 24 giờ. Hãy nhập giờ về thực tế trong Chỉnh sửa ngày.");
+  if (end <= active.session.start)
     throw new Error("Ca vừa bắt đầu. Hãy thử lại sau một giây.");
-  active.session.end = Math.floor(now / 1000) * 1000;
+  active.session.end = end;
   return validateState(next, now);
 }

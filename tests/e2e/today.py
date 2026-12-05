@@ -86,6 +86,33 @@ def main():
             expect(page.locator('.session-row')).to_have_count(1)
             button(page,'Các ca hôm nay').click()
             for width in [320,390]:audit(page,engine,'office-running',width)
+            reminder = page.get_by_text('Đã 8 tiếng kể từ khi bắt đầu ca ở công ty.', exact=False)
+            expect(reminder).to_have_count(0)
+            button(page,'Lịch sử').click()
+            page.clock.fast_forward(5*3600000 + 1000)
+            expect(reminder).to_be_visible()
+            button(page,'Về Hôm nay').click()
+            expect(button(page,'Đã rời công ty')).to_be_visible()
+            page.reload()
+            expect(reminder).to_be_visible()
+            audit(page,engine,'office-reminder',320)
+            page.clock.fast_forward(18*3600000)
+            expect(page.locator('.status-pill')).to_have_text('Cần bổ sung giờ về')
+            page.reload()
+            expect(page.locator('.status-pill')).to_have_text('Cần bổ sung giờ về')
+            expect(page.locator('.timer-digits')).to_have_text('00:00:00')
+            expect(button(page,'Đã rời công ty')).to_have_count(0)
+            audit(page,engine,'office-overdue',320)
+            button(page,'Sửa giờ về của ca trước').click()
+            page.get_by_label('Giờ về', exact=True).fill('2026-11-09T18:00')
+            button(page,'Lưu ngày làm việc').click()
+            expect(reminder).to_have_count(0)
+            expect(button(page,'Đã lên công ty')).to_be_visible()
+            saved = page.evaluate("JSON.parse(localStorage.getItem('du-gio.tracker.v1'))")
+            actual_end = datetime(2026,11,9,11,0,tzinfo=timezone.utc)
+            assert saved['days']['2026-11-09']['sessions'][0]['end'] == actual_end.timestamp() * 1000
+            button(page,'Đã lên công ty').click()
+            expect(page.locator('.status-pill')).to_have_text('Đang làm việc')
             context.close()
 
             # A leave day entered through Settings replaces work controls immediately and after reload.
@@ -135,8 +162,29 @@ def main():
             expect(button(page,'Kết thúc ca đang chạy')).to_have_count(0)
             expect(button(page,'Chỉnh sửa ngày / bổ sung giờ')).to_be_visible()
             audit(page,engine,'leave-prior-session',320)
+
+            # An overdue legacy WFH session can be repaired from a leave day.
+            legacy = state['days']['2026-11-08']
+            legacy.update(mode='wfh',request='sent',note='Ca WFH cũ')
+            legacy['sessions'][0]['start'] = int(datetime(2026,11,7,2,0,tzinfo=timezone.utc).timestamp()*1000) + 123
+            state['days']['2026-11-07'] = state['days'].pop('2026-11-08')
+            legacy['date'] = '2026-11-07'
+            page.evaluate("(state) => localStorage.setItem('du-gio.tracker.v1', JSON.stringify(state))",state)
+            page.reload()
+            expect(page.locator('.status-pill')).to_have_text('Nghỉ phép')
+            expect(button(page,'Kết thúc ca đang chạy')).to_have_count(0)
+            button(page,'Sửa giờ về của ca trước').click()
+            page.get_by_label('Giờ về',exact=True).fill('2026-11-07T18:00')
+            button(page,'Lưu ngày làm việc').click()
+            expect(page.locator('.status-pill')).to_have_text('Nghỉ phép')
+            expect(button(page,'Sửa giờ về của ca trước')).to_have_count(0)
+            saved = page.evaluate("JSON.parse(localStorage.getItem('du-gio.tracker.v1'))")['days']['2026-11-07']
+            assert saved == {**legacy, 'sessions': [{
+                'start': legacy['sessions'][0]['start'],
+                'end': datetime(2026,11,7,11,0,tzinfo=timezone.utc).timestamp()*1000,
+            }]}
             context.close();browser.close()
-            print(f'PASS {engine} Today compact: closed defaults, keyboard/details, leave management absent, WFH request/reload, sessions, prior-day active leave, axe320390; office heights {heights}')
+            print(f'PASS {engine} Today: rollover recovery, legacy WFH recovery on leave, keyboard/details, reload, axe320390; office heights {heights}')
 
 
 if __name__=='__main__':

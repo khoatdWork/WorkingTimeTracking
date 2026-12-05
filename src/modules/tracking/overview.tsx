@@ -29,6 +29,7 @@ import {
   dateLabel,
   duration,
   grossSeconds,
+  isOverdueSession,
   monthDates,
   newDay,
   readableDuration,
@@ -71,6 +72,17 @@ export function Today({
   const today = dateKey(now),
     day = state.days[today] ?? newDay(today),
     active = activeSession(state);
+  const overdue = active && isOverdueSession(active.session, now);
+  const recovery = active && (overdue || active.day.date !== today) && (
+    <div className="notice mb-3">
+      <p>{overdue
+        ? `Ca từ ${active.day.date} đã quá 24 giờ và tạm chưa tính vào tổng giờ. Hãy nhập giờ về thực tế.`
+        : `Ca từ ${active.day.date} vẫn đang chạy.`}</p>
+      <Button className="mt-2" variant="outline" disabled={busy} onClick={() => edit(active.day.date)}>
+        Sửa giờ về của ca trước
+      </Button>
+    </div>
+  );
   const worked = workedSeconds(state, today, now),
     target = targetSeconds(state, today),
     gross = grossSeconds(state, today, now);
@@ -104,7 +116,7 @@ export function Today({
       next === "wfh" ? "Đã chọn WFH hôm nay" : "Đã chọn làm tại văn phòng",
     );
   }
-  const finishAt = active
+  const finishAt = active && !overdue
     ? now +
       Math.max(0, target + state.settings.lunchMinutes * 60 - gross) * 1000
     : null;
@@ -113,9 +125,11 @@ export function Today({
       <div className="page-heading today-heading">
         <div className="section-heading">
           <h1>Hôm nay</h1>
-          <span className={`status-pill ${day.kind !== "work" ? "is-time-off" : active ? "is-working" : ""}`}>
+          <span className={`status-pill ${day.kind !== "work" ? "is-time-off" : active && !overdue ? "is-working" : ""}`}>
             <span />
-            {day.kind !== "work" ? day.kind === "leave" ? "Nghỉ phép" : "Ngày nghỉ lễ" : active
+            {day.kind !== "work" ? day.kind === "leave" ? "Nghỉ phép" : "Ngày nghỉ lễ" : overdue
+              ? "Cần bổ sung giờ về"
+              : active
               ? "Đang làm việc"
               : day.sessions.length || day.wfhHours !== undefined
                 ? "Đã ghi nhận"
@@ -131,8 +145,8 @@ export function Today({
           <h2>{day.kind === "leave" ? "Hôm nay bạn nghỉ phép" : "Hôm nay là ngày nghỉ lễ"}</h2>
           <p className="time-off-description">Không yêu cầu giờ làm hôm nay. Chỉ tiêu tuần và tháng đã cập nhật.</p>
           {day.note && <div className="time-off-note"><span>Ghi chú</span><p>{day.note}</p></div>}
-          {active && <div className="notice">
-            Ca từ {active.day.date.split("-").reverse().join("/")} vẫn đang chạy.
+          {recovery}
+          {active && !overdue && <div className="notice">
             <Button variant="outline" disabled={busy} onClick={() => run(
               (s) => stopWork(s, Date.now()), "Đã ghi nhận giờ kết thúc ca",
             )}>Kết thúc ca đang chạy</Button>
@@ -142,6 +156,7 @@ export function Today({
           </Button>
         </section>
       ) : <section className="clock-panel" aria-label="Chấm công hôm nay">
+        {recovery}
         <div className="segmented mode-select">
           <Button
             variant="ghost"
@@ -204,14 +219,8 @@ export function Today({
             </>
           )}
         </div>
-        {active && active.day.date !== today && (
-          <div className="notice">
-            Ca từ {active.day.date} vẫn đang chạy. Kết thúc ca hoặc chỉnh lại
-            giờ để tránh tính nhầm.
-          </div>
-        )}
         <div className="clock-actions">
-          {active ? (
+          {overdue ? null : active ? (
             <div className="active-actions">
               <Button
                 variant="outline"

@@ -8,6 +8,7 @@ import {
   emptyState,
   grossSeconds,
   monthDates,
+  needsOfficeCheckoutReminder,
   newDay,
   readableDuration,
   startWork,
@@ -22,6 +23,16 @@ import {
   type TrackerState,
 } from "@/modules/tracking/core/domain";
 const now = Date.parse("2026-11-30T23:00:00+07:00");
+it("reminds only for an open office session after eight elapsed hours", () => {
+  const started = startWork(emptyState(), "office", now);
+  const due = now + 8 * 60 * 60 * 1000;
+  expect(needsOfficeCheckoutReminder(activeSession(started), due - 1)).toBe(false);
+  expect(needsOfficeCheckoutReminder(activeSession(started), due)).toBe(true);
+  expect(needsOfficeCheckoutReminder(activeSession(stopWork(started, due)), due)).toBe(false);
+  started.days[dateKey(now)].mode = "wfh";
+  expect(needsOfficeCheckoutReminder(activeSession(started), due)).toBe(false);
+});
+
 function hours(state: TrackerState, date: string, start: number, end: number) {
   state.days[date] = {
     ...newDay(date),
@@ -85,6 +96,23 @@ describe("exact working time and monthly carry", () => {
     );
     const stopped = stopWork(state, time + 9 * 3600000);
     expect(activeSession(stopped)).toBeNull();
+  });
+  it("excludes only the overdue open session until its actual end is entered", () => {
+    const date = "2026-11-02";
+    const start = dayStart(date) + 9 * 3600000;
+    const cutoff = start + 24 * 3600000;
+    const state = emptyState();
+    hours(state, date, 7, 8);
+    const open = startWork(state, "office", start);
+    expect(grossSeconds(open, "2026-11-03", cutoff)).toBe(9 * 3600);
+    expect(activeSession(stopWork(open, cutoff))).toBeNull();
+    expect(grossSeconds(open, date, cutoff + 1)).toBe(3600);
+    expect(grossSeconds(open, "2026-11-03", cutoff + 1)).toBe(0);
+    expect(() => stopWork(open, cutoff + 1)).toThrow("giờ về thực tế");
+    expect(activeSession(open)?.session.end).toBeNull();
+    open.days[date].sessions[1].end = start + 9 * 3600000;
+    expect(workedSeconds(validateState(open, cutoff + 1), date, cutoff + 1)).toBe(9 * 3600);
+    expect(() => startWork(open, "office", cutoff + 1)).not.toThrow();
   });
   it("no target on weekends, leave and holidays, still counts weekend make-up", () => {
     const state = emptyState();

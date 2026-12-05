@@ -1,5 +1,9 @@
 # CONTEXT — Quy tắc giờ và ngày
 
+P14: `needsOfficeCheckoutReminder` dựa trên ca văn phòng đang mở và ngưỡng 8 tiếng kể từ lúc bắt đầu ca, tính theo thời gian thực kể cả khi qua nửa đêm. Tạm dừng đóng ca theo cơ chế hiện tại, và tiếp tục làm việc bắt đầu một ca mới. Quy tắc nhắc độc lập với số giờ làm ròng và mục tiêu trong Cài đặt.
+
+P13, 05/12/2026: `isOverdueSession` nhận diện ca mở quá 24 giờ. `grossSeconds` tạm loại ca đó khỏi tổng trong lúc chờ giờ về thực tế. `stopWork` hướng người dùng sửa ngày trước khi ghi giờ kết thúc vượt giới hạn. Dữ liệu ca mở cũ vẫn đọc được, ca đã kết thúc hợp lệ tiếp tục được tính như trước.
+
 Implemented 09/11/2026, P1. `domain.ts` là nguồn duy nhất tính giờ, ngày VN, chỉ tiêu, bù giờ, WFH, validation và start/stop.
 
 Contract: TrackerState schema 1, version integer, settings dailyMinutes/lunchMinutes/wfhLimit; days map YYYY-MM-DD, WorkDay có mode/request/kind/sessions/note. Timestamp epoch milliseconds, tổng giây nguyên. Không cộng giờ tương lai. Một ca đang chạy toàn sổ, ca không overlap, ca đã kết thúc <=24 giờ. Sessions theo ngày bắt đầu; phép tính gross chia qua nửa đêm. Nghỉ trưa trừ một lần trên mỗi ngày, pause là nghỉ thêm. Week Monday–Sunday, target weekdays trừ leave/holiday. Dư thiếu chỉ trong tập ngày caller truyền; reports truyền đúng tháng, không kéo tháng trước vào.
