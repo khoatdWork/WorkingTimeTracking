@@ -5,7 +5,11 @@ import { spawn } from "node:child_process";
 const fixture = (file) => resolve(`tests/e2e/${file}`);
 const server = await createServer({
   configFile: false,
-  define: { "process.env.NEXT_PUBLIC_BASE_PATH": JSON.stringify("") },
+  define: {
+    "process.env.NEXT_PUBLIC_BASE_PATH": JSON.stringify(""),
+    "process.env.NEXT_PUBLIC_PUSH_WORKER_URL": JSON.stringify(""),
+    "process.env.NEXT_PUBLIC_PUSH_VAPID_KEY": JSON.stringify(""),
+  },
   server: { host: "127.0.0.1", port: 3101, strictPort: true, watch: { ignored: ["**/.next/**", "**/out/**", "**/output/**"] } },
   resolve: { alias: [
     { find: "@/lib/firebase/client", replacement: fixture("sync-firebase.ts") },

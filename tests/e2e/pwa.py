@@ -40,7 +40,7 @@ def offline_suite(browser, engine, url=BASE_URL, release=None):
     if engine == "chromium":
         installability = cdp.send("Page.getInstallabilityErrors")
         assert not installability["installabilityErrors"], installability
-        if release is not None:
+        if not HOSTED:
             registration = next(r for r in registrations if r["scopeURL"] == url and not r["isDeleted"])
             cdp.send("ServiceWorker.deliverPushMessage", {
                 "origin": urlparse(url)._replace(path="").geturl(),
@@ -49,6 +49,7 @@ def offline_suite(browser, engine, url=BASE_URL, release=None):
             })
             page.wait_for_function("""async () => (await (await navigator.serviceWorker.ready).getNotifications())
                 .some(notification => notification.tag === 'office-checkout' && notification.body.includes('8 tiếng'))""")
+            print("PASS Chromium simulated Web Push: notification displayed by the service worker.")
     manifest_link = page.locator('link[rel="manifest"]').get_attribute("href")
     assert manifest_link == root + "manifest.webmanifest", manifest_link
     manifest = page.evaluate("async (url) => (await fetch(url)).json()", manifest_link)
