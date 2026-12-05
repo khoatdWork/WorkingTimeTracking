@@ -8,4 +8,6 @@ Thông báo có thể đến sau mốc 8 tiếng do chu kỳ Cron hoặc thiết
 
 ## Triển khai
 
+Ngày 05/12/2026, Cloudflare Worker `du-gio-office-reminders` chạy phiên bản `bb376059-fefe-494a-a5db-a12580f6124f` với Cron mỗi phút. GitHub Pages triển khai commit `7e3a427` lúc 12:32 (giờ Việt Nam). [GitHub Actions](https://github.com/khoatdWork/WorkingTimeTracking/actions/runs/47483787458)
+
 Deploy Worker bằng Wrangler với `push/wrangler.jsonc`. Lưu JWK riêng P-256 và public key Web Push vào secret `VAPID_PRIVATE_JWK` và `VAPID_PUBLIC_KEY` của Worker. Giữ lại cùng khóa để các thiết bị đã đăng ký tiếp tục nhận. GitHub Actions dùng hai repository variables công khai `NEXT_PUBLIC_PUSH_WORKER_URL` và `NEXT_PUBLIC_PUSH_VAPID_KEY`.
