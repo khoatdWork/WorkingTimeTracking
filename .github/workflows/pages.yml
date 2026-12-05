@@ -26,15 +26,10 @@ jobs:
           distribution: temurin
           java-version: "21"
       - run: npm run test:db
-      - run: npm run build
+      - name: Build guest fixture for browser tests
+        run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /WorkingTimeTracking
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
           NEXT_PUBLIC_PUSH_WORKER_URL: ${{ vars.NEXT_PUBLIC_PUSH_WORKER_URL }}
           NEXT_PUBLIC_PUSH_VAPID_KEY: ${{ vars.NEXT_PUBLIC_PUSH_VAPID_KEY }}
       - uses: actions/setup-python@v5
@@ -45,6 +40,18 @@ jobs:
       - run: npm run test:e2e
         env:
           NEXT_PUBLIC_BASE_PATH: /WorkingTimeTracking
+      - name: Build GitHub Pages release
+        run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /WorkingTimeTracking
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_PUSH_WORKER_URL: ${{ vars.NEXT_PUBLIC_PUSH_WORKER_URL }}
+          NEXT_PUBLIC_PUSH_VAPID_KEY: ${{ vars.NEXT_PUBLIC_PUSH_VAPID_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
